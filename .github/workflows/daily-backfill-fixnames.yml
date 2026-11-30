@@ -9,7 +9,6 @@ jobs:
   backfill-etablissements:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    continue-on-error: true
     env:
       CI: "true"
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
