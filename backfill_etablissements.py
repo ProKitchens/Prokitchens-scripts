@@ -270,6 +270,10 @@ def main():
                     "est_siege": etab["est_siege"],
                 })
 
+        # La pagination INSEE peut renvoyer un même SIRET sur deux pages : Postgres refuse
+        # un upsert dont deux lignes visent la même clé (erreur 21000).
+        all_etabs = list({e["siret"]: e for e in all_etabs}.values())
+
         print(f"[backfill] upserting {len(all_etabs)} etablissements...")
         # Upsert found etablissements in chunks
         for i in range(0, len(all_etabs), 500):
