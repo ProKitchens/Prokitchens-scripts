@@ -38,13 +38,21 @@ NOTIFICATION_EMAIL_TO = os.environ.get("NOTIFICATION_EMAIL_TO", "")
 
 GOOGLE_NEWS_RSS = "https://news.google.com/rss/search"
 
+# (nom, url, flux généraliste à filtrer sur le métier)
 DIRECT_FEEDS = [
-    ("Zepros", "https://www.zepros.fr/rss.xml"),
-    ("Food & Sens", "https://foodandsens.com/feed/"),
-    ("Hospitality ON", "https://hospitality-on.com/fr/rss.xml"),
-    ("Tendances Restauration", "https://tendances-restauration.com/feed/"),
-    ("BFM Éco Entreprises", "https://www.bfmtv.com/rss/economie/entreprises/"),
+    ("Zepros", "https://www.zepros.fr/rss.xml", False),
+    ("Food & Sens", "https://foodandsens.com/feed/", False),
+    ("Hospitality ON", "https://hospitality-on.com/fr/rss.xml", False),
+    ("Tendances Restauration", "https://tendances-restauration.com/feed/", False),
+    ("BFM Éco Entreprises", "https://www.bfmtv.com/rss/economie/entreprises/", True),
 ]
+
+FOOD_RELEVANCE = re.compile(
+    r"restaur|snack|fast.?food|burger|pizza|kebab|tacos|sandwich|traiteur|uber.?eats|deliveroo|"
+    r"just.?eat|foodtech|dark.?kitchen|cloud.?kitchen|cantine|boulang|agroalimentaire|alimentaire|"
+    r"\bfood|brasserie|caf[ée]\b",
+    re.IGNORECASE,
+)
 
 QUERIES = [
     "snacking restauration rapide France",
@@ -444,11 +452,15 @@ def main():
 
     # Flux RSS directs (sources métier)
     print(f"[news] Fetch {len(DIRECT_FEEDS)} flux RSS directs...")
-    for name, feed_url in DIRECT_FEEDS:
+    for name, feed_url, generalist in DIRECT_FEEDS:
         try:
             resp = requests.get(feed_url, headers=HEADERS, timeout=15, verify=False)
             if resp.ok:
                 articles = parse_rss(resp.text)
+                if generalist:
+                    total = len(articles)
+                    articles = [a for a in articles if FOOD_RELEVANCE.search(f"{a['title']} {a['description']}")]
+                    print(f"  [filtre] {name} : {len(articles)}/{total} articles dans le métier")
                 for a in articles:
                     if not a["source"]:
                         a["source"] = name
