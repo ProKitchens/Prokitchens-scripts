@@ -81,15 +81,24 @@ def supabase_write_headers() -> Dict[str, str]:
 
 
 def inpi_login() -> str:
-    resp = requests.post(
-        f"{INPI_BASE_URL}/sso/login",
-        json={"username": INPI_USERNAME, "password": INPI_PASSWORD},
-        headers={"Content-Type": "application/json"},
-        timeout=30,
-    )
-    resp.raise_for_status()
-    log("Connecté à l'API INPI")
-    return resp.json()["token"]
+    # Le SSO de l'INPI a des pannes passagères (503, 401 isolé) : on réessaie avant d'abandonner.
+    delays = [5, 30, 120]
+    for attempt in range(len(delays) + 1):
+        try:
+            resp = requests.post(
+                f"{INPI_BASE_URL}/sso/login",
+                json={"username": INPI_USERNAME, "password": INPI_PASSWORD},
+                headers={"Content-Type": "application/json"},
+                timeout=30,
+            )
+            resp.raise_for_status()
+            log("Connecté à l'API INPI")
+            return resp.json()["token"]
+        except requests.RequestException as e:
+            if attempt == len(delays):
+                raise
+            log(f"Connexion INPI échouée ({e}), nouvelle tentative dans {delays[attempt]} s")
+            time.sleep(delays[attempt])
 
 
 def fetch_leads(limit: int) -> List[Dict[str, Any]]:
