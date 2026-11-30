@@ -9,7 +9,7 @@ if not URL or not KEY or not INSEE_KEY:
     raise EnvironmentError("NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and INSEE_API_KEY must be set")
 
 
-def supabase_rpc(function: str, params: dict) -> any:
+def supabase_rpc(function: str, params: dict, max_retries: int = 3) -> any:
     body = json.dumps(params).encode()
     req = urllib.request.Request(f"{URL}/rest/v1/rpc/{function}", data=body, headers={
         "apikey": KEY,
@@ -17,14 +17,19 @@ def supabase_rpc(function: str, params: dict) -> any:
         "Accept": "application/json",
         "Content-Type": "application/json",
     }, method="POST")
-    try:
-        with urllib.request.urlopen(req) as resp:
-            body = resp.read().decode()
-            return json.loads(body) if body else None
-    except urllib.error.HTTPError as e:
-        print(f"Supabase RPC {function} HTTP {e.code}")
-        print(e.read().decode())
-        raise
+    for attempt in range(max_retries):
+        try:
+            with urllib.request.urlopen(req) as resp:
+                body = resp.read().decode()
+                return json.loads(body) if body else None
+        except urllib.error.HTTPError as e:
+            error_text = e.read().decode()
+            print(f"Supabase RPC {function} HTTP {e.code} (attempt {attempt + 1})")
+            print(error_text)
+            if "57014" in error_text and attempt < max_retries - 1:
+                time.sleep(2 ** attempt)
+                continue
+            raise
 
 
 def supabase_select_existing_sirets(sirets: list[str]) -> set[str]:
