@@ -58,13 +58,6 @@ jobs:
           if [ -n "$IN_SINCE_DAYS" ]; then ARGS+=("--since-days=$IN_SINCE_DAYS"); fi
           if [ "$IN_DRY_RUN" = "true" ]; then ARGS+=("--dry-run"); fi
           npx tsx scripts/run-tender-harvest.ts "${ARGS[@]}"
-      - name: Alertes email
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != true }}
-        working-directory: prokitchens-app
-        env:
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          NOTIFICATION_EMAIL_TO: ${{ secrets.NOTIFICATION_EMAIL_TO }}
-        run: npx tsx scripts/run-tender-alerts.ts
       - if: failure()
         uses: actions/checkout@v5
         with:

@@ -1,8 +1,7 @@
 name: "Weekly: Top Growth Opportunities Alert"
 
 on:
-  schedule:
-    - cron: "0 8 * * 1"  # Monday 08:00 UTC
+  # Planification retirée : un seul mail par semaine (digest du lundi), lancement manuel seulement.
   workflow_dispatch:
 
 jobs:

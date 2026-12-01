@@ -14,6 +14,11 @@ import urllib.request
 
 
 def main() -> int:
+    # Règle produit : un seul email par semaine (digest du lundi). Les échecs se voient dans GitHub Actions.
+    print("alerte d'échec par email désactivée (un seul mail par semaine)")
+    return 0
+
+def _main_disabled() -> int:
     api_key = os.environ.get("RESEND_API_KEY", "").strip()
     to_addr = os.environ.get("NOTIFICATION_EMAIL_TO", "").strip()
     if not api_key or not to_addr:

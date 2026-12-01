@@ -127,6 +127,10 @@ def check_workflows():
 
 
 def send_email(problems):
+    print("rapport santé par email désactivé (un seul mail par semaine) :", len(problems), "problème(s)")
+    return
+
+def _send_email_disabled(problems):
     api_key = os.environ.get("RESEND_API_KEY", "").strip()
     to_addr = os.environ.get("NOTIFICATION_EMAIL_TO", "").strip()
     if not api_key or not to_addr:

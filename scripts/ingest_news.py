@@ -523,8 +523,8 @@ def main():
     inserted = upsert_articles(rows, dry_run)
     print(f"[news] {inserted} articles upsertés ({len(new_rows)} nouveaux)")
 
-    # Alertes hot keywords sur les nouveaux articles
-    hot_count = send_hot_alerts(new_rows, dry_run)
+    # Plus d'email ici : les news sont lues par le digest hebdo du lundi (prokitchens-app).
+    hot_count = 0
 
     matched = match_news_to_leads(dry_run)
     sources = sorted(set(a["source"] or "Google News" for a in unique))
