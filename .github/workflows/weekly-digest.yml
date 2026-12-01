@@ -4,7 +4,7 @@ name: "Weekly: Digest du lundi"
 # et une section Santé uniquement si un workflow ou une source de données est encore en panne.
 on:
   schedule:
-    - cron: "17 5 * * 1"
+    - cron: "3 8 * * 1"  # Lundi 08:03 UTC = 09:03 Paris en hiver (10:03 en été)
   workflow_dispatch:
     inputs:
       dry_run:
