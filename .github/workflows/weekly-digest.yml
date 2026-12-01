@@ -1,0 +1,46 @@
+name: "Weekly: Digest du lundi"
+
+# Le seul email de la semaine : AO très pertinents, news dark kitchen / labo de production,
+# et une section Santé uniquement si un workflow ou une source de données est encore en panne.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: "true"
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Contrôle de santé
+        run: python3 scripts/check_data_health.py --json "$RUNNER_TEMP/health.json"
+      - uses: actions/checkout@v5
+        with:
+          repository: maxdbns/Prokitchens
+          ssh-key: ${{ secrets.PROKITCHENS_APP_SSH_KEY }}
+          path: prokitchens-app
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: prokitchens-app/package-lock.json
+      - run: cd prokitchens-app && npm ci --ignore-scripts
+      - name: Envoi du digest
+        working-directory: prokitchens-app
+        env:
+          HEALTH_FILE: ${{ runner.temp }}/health.json
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          NOTIFICATION_EMAIL_TO: ${{ secrets.NOTIFICATION_EMAIL_TO }}
+        run: npx tsx scripts/run-weekly-digest.ts

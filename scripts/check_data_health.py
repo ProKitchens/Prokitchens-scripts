@@ -1,11 +1,10 @@
 """Contrôle quotidien : une source qui ne produit plus rien est une panne, même si son job est vert.
 
-Vérifie la fraîcheur des données en base et l'état des workflows planifiés, puis envoie UN email
-récapitulatif s'il y a un problème (aucun email si tout va bien).
+Vérifie la fraîcheur des données en base et l'état des workflows planifiés. Les problèmes sont
+remontés dans le digest du lundi (--json FICHIER), pas par un email séparé.
 
-Stdlib uniquement. Usage : python3 scripts/check_data_health.py [--dry-run]
-Env : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GITHUB_TOKEN, GITHUB_REPOSITORY,
-      RESEND_API_KEY, NOTIFICATION_EMAIL_TO.
+Stdlib uniquement. Usage : python3 scripts/check_data_health.py [--json FICHIER]
+Env : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GITHUB_TOKEN, GITHUB_REPOSITORY.
 """
 import json
 import os
@@ -107,7 +106,7 @@ def check_workflows():
         name = wf["name"]
         if not name.startswith(("Daily:", "Weekly:")) or name == os.environ.get("GITHUB_WORKFLOW"):
             continue
-        if wf["state"] == "disabled_manually":
+        if wf["state"] in ("disabled_manually", "deleted"):
             continue
         if wf["state"] != "active":
             problems.append(f"Workflow « {name} » : désactivé ({wf['state']})")
@@ -126,49 +125,15 @@ def check_workflows():
     return problems
 
 
-def send_email(problems):
-    print("rapport santé par email désactivé (un seul mail par semaine) :", len(problems), "problème(s)")
-    return
-
-def _send_email_disabled(problems):
-    api_key = os.environ.get("RESEND_API_KEY", "").strip()
-    to_addr = os.environ.get("NOTIFICATION_EMAIL_TO", "").strip()
-    if not api_key or not to_addr:
-        raise RuntimeError("RESEND_API_KEY ou NOTIFICATION_EMAIL_TO manquant : le rapport ne peut pas partir")
-    items = "".join(f"<li style='margin-bottom:6px'>{p}</li>" for p in problems)
-    html = (
-        "<div style='font-family:Arial,sans-serif;max-width:640px'>"
-        f"<h2 style='color:#b91c1c;margin-bottom:4px'>Santé des données : {len(problems)} problème(s)</h2>"
-        "<p style='color:#6b7280;margin-top:0'>Une source qui ne produit plus rien est une panne, même si son job est vert.</p>"
-        f"<ul>{items}</ul></div>"
-    )
-    payload = {
-        "from": os.environ.get("NOTIFICATION_EMAIL_FROM", "").strip() or "ProKitchens <onboarding@resend.dev>",
-        "to": [a.strip() for a in to_addr.split(",") if a.strip()],
-        "subject": f"[Santé] {len(problems)} problème(s) — {NOW:%d/%m/%Y}",
-        "html": html,
-    }
-    req = urllib.request.Request(
-        "https://api.resend.com/emails",
-        data=json.dumps(payload).encode(),
-        # Cloudflare (devant Resend) rejette l'User-Agent par défaut de urllib (erreur 1010).
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json", "User-Agent": "ProKitchens/1.0"},
-    )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        print(f"Rapport envoyé (HTTP {resp.status})")
-
-
 def main():
-    dry_run = "--dry-run" in sys.argv
+    out = sys.argv[sys.argv.index("--json") + 1] if "--json" in sys.argv else None
     problems = check_freshness() + check_tender_sources() + check_workflows()
-    if not problems:
-        print("Tout est à jour.")
-        return 0
-    print(f"{len(problems)} problème(s) :")
+    print(f"{len(problems)} problème(s)" if problems else "Tout est à jour.")
     for p in problems:
         print(f"  - {p}")
-    if not dry_run:
-        send_email(problems)
+    if out:
+        with open(out, "w") as f:
+            json.dump(problems, f, ensure_ascii=False)
     return 0
 
 
