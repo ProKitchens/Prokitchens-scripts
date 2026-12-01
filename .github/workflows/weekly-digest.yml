@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Construire le digest sans l'envoyer"
+        type: boolean
+        default: true
 
 permissions:
   actions: read
@@ -43,4 +48,5 @@ jobs:
           HEALTH_FILE: ${{ runner.temp }}/health.json
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           NOTIFICATION_EMAIL_TO: ${{ secrets.NOTIFICATION_EMAIL_TO }}
-        run: npx tsx scripts/run-weekly-digest.ts
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+        run: npx tsx scripts/run-weekly-digest.ts $([ "$IN_DRY_RUN" = "true" ] && echo --dry-run)
