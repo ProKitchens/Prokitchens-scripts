@@ -1,10 +1,10 @@
-name: "Weekly: Digest du lundi"
+name: "Daily: Digest"
 
-# Le seul email de la semaine : AO très pertinents, news dark kitchen / labo de production,
-# et une section Santé uniquement si un workflow ou une source de données est encore en panne.
+# Digest quotidien envoyé à Maxime seul : AO très pertinents des dernières 25 h, news dark kitchen / labo
+# de production, et une section Santé uniquement si un workflow ou une source de données est en panne.
 on:
   schedule:
-    - cron: "3 8 * * 1"  # Lundi 08:03 UTC = 09:03 Paris en hiver (10:03 en été)
+    - cron: "3 8 * * *"  # Tous les jours 08:03 UTC = 09:03 Paris en hiver (10:03 en été)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -47,6 +47,7 @@ jobs:
         env:
           HEALTH_FILE: ${{ runner.temp }}/health.json
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          NOTIFICATION_EMAIL_TO: ${{ secrets.NOTIFICATION_EMAIL_TO }}
+          NOTIFICATION_EMAIL_TO: maxime.debaugnies@gmail.com
+          DIGEST_WINDOW_HOURS: "25"
           IN_DRY_RUN: ${{ inputs.dry_run }}
         run: npx tsx scripts/run-weekly-digest.ts $([ "$IN_DRY_RUN" = "true" ] && echo --dry-run)
