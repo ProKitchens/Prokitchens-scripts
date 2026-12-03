@@ -58,6 +58,10 @@ jobs:
           if [ -n "$IN_SINCE_DAYS" ]; then ARGS+=("--since-days=$IN_SINCE_DAYS"); fi
           if [ "$IN_DRY_RUN" = "true" ]; then ARGS+=("--dry-run"); fi
           npx tsx scripts/run-tender-harvest.ts "${ARGS[@]}"
+      - name: Santé des titulaires sortants (BODACC + état administratif)
+        if: ${{ inputs.dry_run != true }}
+        working-directory: prokitchens-app
+        run: npx tsx scripts/run-renewal-refresh.ts --limit=400
       - if: failure()
         uses: actions/checkout@v5
         with:
