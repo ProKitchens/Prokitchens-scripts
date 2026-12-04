@@ -1,10 +1,10 @@
 name: "Daily: Digest"
 
-# Digest quotidien envoyé à Maxime seul : AO très pertinents des dernières 25 h, news dark kitchen / labo
+# Digest lundi, mercredi, vendredi envoyé à Maxime seul : AO très pertinents depuis le dernier envoi, news dark kitchen / labo
 # de production, et une section Santé uniquement si un workflow ou une source de données est en panne.
 on:
   schedule:
-    - cron: "3 8 * * *"  # Tous les jours 08:03 UTC = 09:03 Paris en hiver (10:03 en été)
+    - cron: "3 8 * * 1,3,5"  # Lundi, mercredi, vendredi 08:03 UTC = 09:03 Paris en hiver (10:03 en été)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -12,9 +12,9 @@ on:
         type: boolean
         default: true
       window_hours:
-        description: "Fenêtre en heures (168 = résumé de la semaine)"
+        description: "Fenêtre en heures (vide = automatique : 73 h le lundi, 49 h sinon)"
         type: string
-        default: "25"
+        default: ""
 
 permissions:
   actions: read
@@ -52,6 +52,10 @@ jobs:
           HEALTH_FILE: ${{ runner.temp }}/health.json
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           NOTIFICATION_EMAIL_TO: maxime.debaugnies@gmail.com
-          DIGEST_WINDOW_HOURS: ${{ inputs.window_hours || '25' }}
+          DIGEST_WINDOW_HOURS: ${{ inputs.window_hours }}
           IN_DRY_RUN: ${{ inputs.dry_run }}
-        run: npx tsx scripts/run-weekly-digest.ts $([ "$IN_DRY_RUN" = "true" ] && echo --dry-run)
+        run: |
+          if [ -z "$DIGEST_WINDOW_HOURS" ]; then
+            [ "$(date -u +%u)" = "1" ] && export DIGEST_WINDOW_HOURS=73 || export DIGEST_WINDOW_HOURS=49
+          fi
+          npx tsx scripts/run-weekly-digest.ts $([ "$IN_DRY_RUN" = "true" ] && echo --dry-run)
