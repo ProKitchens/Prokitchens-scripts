@@ -11,6 +11,10 @@ on:
         description: "Construire le digest sans l'envoyer"
         type: boolean
         default: true
+      window_hours:
+        description: "Fenêtre en heures (168 = résumé de la semaine)"
+        type: string
+        default: "25"
 
 permissions:
   actions: read
@@ -48,6 +52,6 @@ jobs:
           HEALTH_FILE: ${{ runner.temp }}/health.json
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           NOTIFICATION_EMAIL_TO: maxime.debaugnies@gmail.com
-          DIGEST_WINDOW_HOURS: "25"
+          DIGEST_WINDOW_HOURS: ${{ inputs.window_hours || '25' }}
           IN_DRY_RUN: ${{ inputs.dry_run }}
         run: npx tsx scripts/run-weekly-digest.ts $([ "$IN_DRY_RUN" = "true" ] && echo --dry-run)
