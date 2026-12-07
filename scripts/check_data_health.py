@@ -61,7 +61,12 @@ def age_days(dt):
 def check_freshness():
     problems = []
     for label, path, column, max_days in FRESHNESS_CHECKS:
+        # Un enregistrement plus récent que le seuil suffit : trier toute la table (leads : 80 000 lignes,
+        # sans index sur created_at) dépasse le délai Postgres et ressortait comme une fausse panne.
+        cutoff = (NOW - timedelta(days=max_days)).isoformat()
         try:
+            if supabase_get(path, {"select": column, column: f"gte.{cutoff}", "limit": 1}):
+                continue
             rows = supabase_get(path, {"select": column, column: "not.is.null", "order": f"{column}.desc", "limit": 1})
         except Exception as exc:
             problems.append(f"{label} : lecture impossible ({exc})")
@@ -70,8 +75,7 @@ def check_freshness():
             problems.append(f"{label} : aucune donnée en base")
             continue
         last = parse_ts(rows[0][column])
-        if age_days(last) > max_days:
-            problems.append(f"{label} : rien de nouveau depuis le {last:%d/%m/%Y} ({age_days(last):.0f} j, seuil {max_days} j)")
+        problems.append(f"{label} : rien de nouveau depuis le {last:%d/%m/%Y} ({age_days(last):.0f} j, seuil {max_days} j)")
     return problems
 
 
