@@ -115,7 +115,8 @@ def check_workflows():
         if wf["state"] != "active":
             problems.append(f"Workflow « {name} » : désactivé ({wf['state']})")
             continue
-        runs = github_get(f"actions/workflows/{wf['id']}/runs?per_page=10&status=completed")["workflow_runs"]
+        # Le filtre status=completed de l'API omet parfois le run le plus récent : on filtre nous-mêmes.
+        runs = [r for r in github_get(f"actions/workflows/{wf['id']}/runs?per_page=10")["workflow_runs"] if r["status"] == "completed"]
         if not runs:
             problems.append(f"Workflow « {name} » : aucun run terminé")
             continue
