@@ -2,9 +2,13 @@ name: "Daily: Digest"
 
 # Digest lundi, mercredi, vendredi envoyé à Maxime seul : AO très pertinents depuis le dernier envoi, news dark kitchen / labo
 # de production, et une section Santé uniquement si un workflow ou une source de données est en panne.
-# Pas de cron GitHub (parti avec 5 à 9 h de retard) : le déclenchement vient du cron Vercel
-# /api/cron/digest-trigger (repo Prokitchens), lundi, mercredi, vendredi entre 9 h et 10 h Paris.
+# Déclenchement principal : cron Vercel /api/cron/digest-trigger (repo Prokitchens), lun/mer/ven entre 9 h
+# et 10 h Paris. Le cron GitHub n'est qu'un secours (il part souvent avec des heures de retard) : il
+# n'envoie rien si un digest est déjà parti ce jour-là.
+run-name: ${{ github.event_name == 'schedule' && 'Digest (secours)' || (inputs.dry_run == false || inputs.dry_run == 'false') && 'Digest (envoi)' || 'Digest (test)' }}
 on:
+  schedule:
+    - cron: "41 9 * * 1,3,5"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -21,7 +25,25 @@ permissions:
   contents: read
 
 jobs:
+  guard:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          today=$(date -u +%F)
+          sent=$(gh api "repos/${{ github.repository }}/actions/workflows/weekly-digest.yml/runs?per_page=20" \
+            --jq "[.workflow_runs[] | select(.created_at >= \"$today\" and .conclusion == \"success\" and (.display_title == \"Digest (envoi)\" or .display_title == \"Digest (secours)\"))] | length")
+          echo "Digests déjà envoyés aujourd'hui : $sent"
+          [ "$sent" = "0" ] && echo "skip=false" >> "$GITHUB_OUTPUT" || echo "skip=true" >> "$GITHUB_OUTPUT"
+
   digest:
+    needs: guard
+    if: needs.guard.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
