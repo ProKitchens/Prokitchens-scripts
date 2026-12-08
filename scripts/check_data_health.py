@@ -9,6 +9,7 @@ Env : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GITHUB_TOKEN, GITHUB_REPOSITORY.
 import json
 import os
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -29,14 +30,20 @@ FRESHNESS_CHECKS = [
 ]
 
 
-def supabase_get(path, params):
+def supabase_get(path, params, retry=True):
     base = os.environ["SUPABASE_URL"].rstrip("/")
     key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
     sep = "&" if "?" in path else "?"
     url = f"{base}/rest/v1/{path}{sep}{urllib.parse.urlencode(params)}"
     req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.load(resp)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.load(resp)
+    except urllib.error.HTTPError as exc:
+        # Statement timeout à froid (57014) : la seconde lecture passe une fois le cache chaud.
+        if retry and exc.code == 500 and b"57014" in exc.read():
+            return supabase_get(path, params, retry=False)
+        raise
 
 
 def github_get(path):
@@ -65,9 +72,15 @@ def check_freshness():
         # sans index sur created_at) dépasse le délai Postgres et ressortait comme une fausse panne.
         cutoff = (NOW - timedelta(days=max_days)).isoformat()
         try:
-            if supabase_get(path, {"select": column, column: f"gte.{cutoff}", "limit": 1}):
-                continue
-            rows = supabase_get(path, {"select": column, column: "not.is.null", "order": f"{column}.desc", "limit": 1})
+            if path == "leads":
+                # Pas d'index sur leads.created_at : le dernier id (clé primaire) donne le dernier créé.
+                rows = supabase_get(path, {"select": column, "order": "id.desc", "limit": 1})
+                if rows and parse_ts(rows[0][column]) >= parse_ts(cutoff):
+                    continue
+            else:
+                if supabase_get(path, {"select": column, column: f"gte.{cutoff}", "limit": 1}):
+                    continue
+                rows = supabase_get(path, {"select": column, column: "not.is.null", "order": f"{column}.desc", "limit": 1})
         except Exception as exc:
             problems.append(f"{label} : lecture impossible ({exc})")
             continue
