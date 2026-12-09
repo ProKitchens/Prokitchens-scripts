@@ -105,3 +105,6 @@ perso/
 # Fichiers de clés en clair
 cles-*.txt
 KEYS.txt
+
+# Dépôt imbriqué (prokitchens-timeline) : suivi dans son propre repo, pas comme sous-module
+prokitchens-timeline/
