@@ -108,3 +108,6 @@ KEYS.txt
 
 # Dépôt imbriqué (prokitchens-timeline) : suivi dans son propre repo, pas comme sous-module
 prokitchens-timeline/
+
+# Archives de passation (donnees clients) - jamais dans le repo public
+a-transmettre/
