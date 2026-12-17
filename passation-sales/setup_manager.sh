@@ -6,6 +6,11 @@ cd ~
 echo "1/5 Connexion GitHub (compte ProKitchens) - suivre le lien affiche"
 gh auth status >/dev/null 2>&1 || gh auth login --hostname github.com --git-protocol https --web
 gh auth setup-git
+# Commits signes au nom du compte GitHub ProKitchens : sinon Vercel (plan Hobby) bloque le deploiement
+GH_ID=$(gh api user -q .id); GH_LOGIN=$(gh api user -q .login)
+git config --global user.name "$GH_LOGIN"
+git config --global user.email "${GH_ID}+${GH_LOGIN}@users.noreply.github.com"
+echo "  identite git : $(git config --global user.email)"
 
 echo "2/5 Recuperation des projets"
 mkdir -p ~/prokitchens && cd ~/prokitchens
