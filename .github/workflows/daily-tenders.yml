@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          repository: maxdbns/Prokitchens
+          repository: ProKitchens/Prokitchens
           ssh-key: ${{ secrets.PROKITCHENS_APP_SSH_KEY }}
           path: prokitchens-app
       - uses: actions/setup-node@v6

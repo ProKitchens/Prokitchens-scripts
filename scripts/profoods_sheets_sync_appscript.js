@@ -7,7 +7,7 @@
 
 const ENDPOINT = "https://prokitchens-three.vercel.app/api/profoods/biens/sync";
 const SECRET = "COLLER_CRON_SECRET_DE_VERCEL";
-const ALERT_EMAIL = "maxime.debaugnies@gmail.com";
+const ALERT_EMAIL = "sales.fr@prokitchens.com";
 
 function toCsv_(values) {
   return values
