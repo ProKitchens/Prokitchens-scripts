@@ -30,7 +30,7 @@ def supabase_rpc(function: str, params: dict, max_retries: int = len(RPC_TIMEOUT
             print(f"Supabase RPC {function} HTTP {e.code} (attempt {attempt + 1})")
             print(error_text)
             if "57014" in error_text and attempt < max_retries - 1:
-                time.sleep(2 ** attempt)
+                time.sleep(RPC_TIMEOUT_BACKOFF_S[attempt])
                 continue
             raise
 
