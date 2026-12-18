@@ -46,4 +46,10 @@ Decrire la modification en francais. Ensuite `git push` : Vercel redeploie seul,
 - Expediteur onboarding@resend.dev : tant que prokitchens.com n'est pas verifie dans Resend, seule l'adresse du compte recoit. Pour envoyer a d'autres adresses, demander a l'IT de verifier prokitchens.com dans Resend (enregistrements DNS fournis), puis definir NOTIFICATION_EMAIL_FROM sur une adresse de ce domaine (Vercel).
 - Cle expiree ou revoquee : en creer une dans Resend, la mettre a jour aux deux endroits ci-dessus, puis lancer "Run workflow" sur Daily: Digest (dry_run = false).
 
+## A faire par Paul
+
+- **Cle SSH `PROKITCHENS_APP_SSH_KEY`** (secret de Prokitchens-scripts, sert au checkout de l'app dans les workflows) : verifier dans github.com/ProKitchens/Prokitchens > Settings > Deploy keys qu'une deploy key existe. Si aucune : `ssh-keygen -t ed25519 -f deploy_key -N ""`, ajouter `deploy_key.pub` en Deploy key (lecture seule), mettre le contenu de `deploy_key` dans le secret `PROKITCHENS_APP_SSH_KEY`, puis relancer Daily: Digest.
+- **Token `GITHUB_DISPATCH_TOKEN`** (Vercel, projet prokitchens, production) : doit etre un fine-grained token du compte ProKitchens (repo Prokitchens-scripts, Actions: read and write). S'il est encore celui de Maxime, le declenchement de 9h s'arrete a son depart ; le cron de secours GitHub (9h41 UTC lun/mer/ven) envoie quand meme le digest, souvent avec du retard.
+- **Apps Script des alertes ProFoods** (Google Sheets) : la copie deployee envoie encore a l'adresse Gmail de Maxime. Ouvrir Extensions > Apps Script dans le Sheet et remplacer `ALERT_EMAIL` par sales.fr@prokitchens.com (comme dans `scripts/profoods_sheets_sync_appscript.js`).
+
 Le SOP complet (etat du transfert, depannage) a ete partage par Maxime.
