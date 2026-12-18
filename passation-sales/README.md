@@ -52,4 +52,24 @@ Decrire la modification en francais. Ensuite `git push` : Vercel redeploie seul,
 - **Token `GITHUB_DISPATCH_TOKEN`** (Vercel, projet prokitchens, production) : doit etre un fine-grained token du compte ProKitchens (repo Prokitchens-scripts, Actions: read and write). S'il est encore celui de Maxime, le declenchement de 9h s'arrete a son depart ; le cron de secours GitHub (9h41 UTC lun/mer/ven) envoie quand meme le digest, souvent avec du retard.
 - **Apps Script des alertes ProFoods** (Google Sheets) : la copie deployee envoie encore a l'adresse Gmail de Maxime. Ouvrir Extensions > Apps Script dans le Sheet et remplacer `ALERT_EMAIL` par sales.fr@prokitchens.com (comme dans `scripts/profoods_sheets_sync_appscript.js`).
 
+## Pannes connues au 18/12
+
+Les 5 pannes annoncees dans la section Sante du digest du 18/12. Quatre viennent d'un incident des API publiques DILA (BOAMP / BODACC, OpenDataSoft) dans la nuit du 17 au 18/12 : elles repondaient de nouveau normalement le 18/12 a 15h. Chacun de ces workflows avait reussi les 6 jours precedents.
+
+| Source / flux | Cause probable | Correction suggeree |
+|---|---|---|
+| Source AO « BOAMP » | HTTP 500 de l'API BOAMP (boamp-datadila.opendatasoft.com) pendant le run de 3h44 UTC : incident temporaire DILA | Rien a corriger. Verifier que le run de la nuit suivante est vert, sinon relancer « Daily: Appels d'offres ». Si ca dure plus de 3 jours : tester la requete de `src/lib/tender-sources/` (repo Prokitchens) |
+| Source AO « BOAMP attributions » | Meme incident (meme API, filtre `nature = ATTRIBUTION`) | Idem ligne precedente |
+| Workflow « Daily: Appels d'offres » | Etape « Sante des titulaires sortants » : 190 titulaires verifies un par un sur l'API BODACC, qui a repondu 429/5xx de facon persistante (`src/lib/titulaire-health.ts`) | Relancer le workflow. Si recurrent : espacer les appels ou traiter par lots, et ne pas faire echouer tout le workflow pour cette seule etape |
+| Workflow « Daily: Signaux metier (BODACC, Alim'confiance) » | Erreur 500 de l'API BODACC dans `fetchBodaccRecords` (`src/lib/api/bodacc.ts`) | Relancer. Amelioration possible : re-essayer automatiquement sur les erreurs 5xx |
+| Workflow « Daily: Backfill + Fix Names » | Appel Supabase `get_leads_with_etab_mismatch` en HTTP 500. Le 12/12, meme echec avec « statement timeout » (code 57014) : requete trop lente sur une base volumineuse (~448/500 Mo) | Relancer. Correction durable : index sur les colonnes comparees par la fonction, ou timeout plus long pour cette fonction seulement, et purge de la base |
+
+## Phrases pour Claude Code
+
+A copier dans le terminal apres avoir lance `claude` :
+
+1. Ouvrir un projet : « Travaille dans ~/prokitchens/Prokitchens, fais un git pull, puis [ta demande], et termine par commit et push. »
+2. Diagnostiquer un workflow en echec : « Travaille dans ~/prokitchens/Prokitchens-scripts, fais un git pull. Le workflow "Daily: Appels d'offres" est en echec : lis les derniers runs avec gh run list et gh run view --log-failed, explique-moi la cause en francais et propose une correction. Ne modifie rien avant mon accord et n'affiche aucune cle. »
+3. Changer le destinataire du digest : « Travaille dans ~/prokitchens/Prokitchens-scripts, fais un git pull. Remplace le destinataire du digest par prenom.nom@prokitchens.com dans .github/workflows/weekly-digest.yml (NOTIFICATION_EMAIL_TO) et dans la variable Vercel NOTIFICATION_EMAIL_TO du projet prokitchens (production), sans afficher de cle. Verifie d'abord que le domaine prokitchens.com est verifie dans Resend, sinon previens-moi que seul sales.fr peut recevoir. Puis commit, push, et lance le digest en dry_run=true. »
+
 Le SOP complet (etat du transfert, depannage) a ete partage par Maxime.
