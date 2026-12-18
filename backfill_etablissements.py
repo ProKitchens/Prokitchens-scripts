@@ -9,7 +9,10 @@ if not URL or not KEY or not INSEE_KEY:
     raise EnvironmentError("NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and INSEE_API_KEY must be set")
 
 
-def supabase_rpc(function: str, params: dict, max_retries: int = 3) -> any:
+RPC_TIMEOUT_BACKOFF_S = [5, 15, 45]
+
+
+def supabase_rpc(function: str, params: dict, max_retries: int = len(RPC_TIMEOUT_BACKOFF_S) + 1) -> any:
     body = json.dumps(params).encode()
     req = urllib.request.Request(f"{URL}/rest/v1/rpc/{function}", data=body, headers={
         "apikey": KEY,
