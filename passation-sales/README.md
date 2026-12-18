@@ -54,15 +54,17 @@ Decrire la modification en francais. Ensuite `git push` : Vercel redeploie seul,
 
 ## Pannes connues au 18/12
 
-Les 5 pannes annoncees dans la section Sante du digest du 18/12. Quatre viennent d'un incident des API publiques DILA (BOAMP / BODACC, OpenDataSoft) dans la nuit du 17 au 18/12 : elles repondaient de nouveau normalement le 18/12 a 15h. Chacun de ces workflows avait reussi les 6 jours precedents.
+Les 5 pannes de la section Sante du digest du 18/12 au matin. Quatre venaient d'un incident des API publiques DILA (BOAMP / BODACC) dans la nuit du 17 au 18/12. **Etat le 18/12 a 16h45 : tout est corrige ou contourne.** Tous les workflows Daily actifs sont verts, et le controle de sante du digest affiche « Tout est a jour » (0 panne).
 
-| Source / flux | Cause probable | Correction suggeree |
+| Source / flux | Cause | Statut au 18/12 |
 |---|---|---|
-| Source AO « BOAMP » | HTTP 500 de l'API BOAMP (boamp-datadila.opendatasoft.com) pendant le run de 3h44 UTC : incident temporaire DILA | Rien a corriger. Verifier que le run de la nuit suivante est vert, sinon relancer « Daily: Appels d'offres ». Si ca dure plus de 3 jours : tester la requete de `src/lib/tender-sources/` (repo Prokitchens) |
-| Source AO « BOAMP attributions » | Meme incident (meme API, filtre `nature = ATTRIBUTION`) | Idem ligne precedente |
-| Workflow « Daily: Appels d'offres » | Etape « Sante des titulaires sortants » : 190 titulaires verifies un par un sur l'API BODACC, qui a repondu 429/5xx de facon persistante (`src/lib/titulaire-health.ts`) | Relancer le workflow. Si recurrent : espacer les appels ou traiter par lots, et ne pas faire echouer tout le workflow pour cette seule etape |
-| Workflow « Daily: Signaux metier (BODACC, Alim'confiance) » | Erreur 500 de l'API BODACC dans `fetchBodaccRecords` (`src/lib/api/bodacc.ts`) | Relancer. Amelioration possible : re-essayer automatiquement sur les erreurs 5xx |
-| Workflow « Daily: Backfill + Fix Names » | Appel Supabase `get_leads_with_etab_mismatch` en HTTP 500. Le 12/12, meme echec avec « statement timeout » (code 57014) : requete trop lente sur une base volumineuse (~448/500 Mo) | Relancer. Correction durable : index sur les colonnes comparees par la fonction, ou timeout plus long pour cette fonction seulement, et purge de la base |
+| Source AO « BOAMP » | HTTP 500 de l'API BOAMP pendant le run de 3h44 UTC (incident DILA) | **Corrige** : 3 nouveaux essais (5 s / 15 s / 45 s) sur 429/5xx et timeouts, sous GitHub Actions seulement (`src/lib/tender-sources/boamp.ts`, repo Prokitchens). Relance verte |
+| Source AO « BOAMP attributions » | Meme incident | **Corrige** (meme correctif). Relance verte |
+| Workflow « Daily: Appels d'offres », etape « Sante des titulaires » | API BODACC en 429/5xx persistant sur 190 titulaires | **Corrige** : attentes 5 s / 15 s / 45 s et nouveaux essais sur timeout (`src/lib/titulaire-health.ts`). Relance verte, mais ce jour-la il n'y avait aucun titulaire a verifier : le nouveau chemin sera reellement exerce au run de la nuit |
+| Workflow « Daily: Signaux metier » | Erreur 500 de l'API BODACC (`src/lib/api/bodacc.ts`) | **Corrige** : 3 nouveaux essais 5 s / 15 s / 45 s, sous GitHub Actions seulement. Relance verte |
+| Workflow « Daily: Backfill + Fix Names » | La fonction Supabase `get_leads_with_etab_mismatch` prend ~8,5 s, juste a la limite du timeout de l'API (~8 s), quelle que soit la taille du lot. 3 echecs sur 30 jours | **Contourne** : 3 nouveaux essais 5 s / 15 s / 45 s sur le timeout 57014 (`backfill_etablissements.py`). Relance verte (1er essai en timeout, 2e reussi) |
+
+**Reste a faire (non urgent)** : la fonction `get_leads_with_etab_mismatch` reste lente. Sa definition n'est dans aucun repo et la base n'a pas ete modifiee. Correction durable : lire la definition dans Supabase (SQL Editor), puis ajouter l'index manquant (`CREATE INDEX CONCURRENTLY`) seulement s'il reste de la place (base a ~448/500 Mo). Un `ALTER FUNCTION ... SET statement_timeout` serait sans effet : le timeout est arme au debut de l'appel. Les workflows « Google Places Enrich » et « Google Trends Momentum » sont desactives manuellement depuis fin novembre (choix volontaire, pas une panne).
 
 ## Phrases pour Claude Code
 
