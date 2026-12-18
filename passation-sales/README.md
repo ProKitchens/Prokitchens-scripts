@@ -38,4 +38,12 @@ Decrire la modification en francais. Ensuite `git push` : Vercel redeploie seul,
 - Chaque semaine : onglet Actions de Prokitchens-scripts (tout doit etre vert) et page /status.
 - Une cle API expiree est la cause la plus frequente d'echec : la renouveler dans Vercel (Settings > Environment Variables) et dans GitHub (Settings > Secrets > Actions), puis "Re-run".
 
+## Newsletter / digest
+
+- Envoi lun/mer/ven vers 9h (Paris) via Resend, declenche par le cron Vercel `/api/cron/digest-trigger` (projet `prokitchens`) ; secours GitHub `Daily: Digest` (weekly-digest.yml).
+- Cle : secret `RESEND_API_KEY` sur ProKitchens/Prokitchens-scripts (GitHub) et dans Vercel (team pro-kitchens1, projets prokitchens et prokitchens-short-term). Compte Resend : sales.fr@prokitchens.com.
+- Destinataire : sales.fr@prokitchens.com, ecrit dans `.github/workflows/weekly-digest.yml` (NOTIFICATION_EMAIL_TO) et dans la variable Vercel NOTIFICATION_EMAIL_TO. Pour le changer, modifier ces deux endroits.
+- Expediteur onboarding@resend.dev : tant que prokitchens.com n'est pas verifie dans Resend, seule l'adresse du compte recoit. Pour envoyer a d'autres adresses, demander a l'IT de verifier prokitchens.com dans Resend (enregistrements DNS fournis), puis definir NOTIFICATION_EMAIL_FROM sur une adresse de ce domaine (Vercel).
+- Cle expiree ou revoquee : en creer une dans Resend, la mettre a jour aux deux endroits ci-dessus, puis lancer "Run workflow" sur Daily: Digest (dry_run = false).
+
 Le SOP complet (etat du transfert, depannage) a ete partage par Maxime.
